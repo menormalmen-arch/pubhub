@@ -1,0 +1,340 @@
+DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PubHub</title>
+
+<style>
+* { box-sizing:border-box; }
+
+:root {
+  --bg:#0b1020;
+  --panel:#151d31;
+  --accent:#70a5ff;
+  --text:#f4f7ff;
+  --muted:#9aa8c2;
+}
+
+body {
+  margin:0;
+  background:radial-gradient(circle at top,#1b2b4a 0,#0b1020 45%);
+  color:var(--text);
+  font-family:system-ui,Arial,sans-serif;
+  min-height:100vh;
+}
+
+header {
+  padding:28px 20px 24px;
+  background:linear-gradient(135deg,#182744,#101827);
+  border-bottom:1px solid #293650;
+}
+
+header h1 {
+  margin:0;
+  font-size:32px;
+  color:#8db7ff;
+}
+
+header p { color:var(--muted); }
+
+main {
+  max-width:650px;
+  margin:auto;
+  padding:22px 18px 100px;
+}
+
+h2 { font-size:23px; margin:4px 0 18px; }
+
+.card {
+  background:linear-gradient(145deg,#19243a,#141d30);
+  border:1px solid #2a3854;
+  padding:18px;
+  border-radius:18px;
+  margin-bottom:14px;
+}
+
+.card h3 { color:#9cc0ff; }
+
+input {
+  width:100%;
+  padding:14px;
+  border-radius:11px;
+  border:1px solid #354766;
+  background:#0e1728;
+  color:white;
+  margin:7px 0;
+  font-size:15px;
+}
+
+button {
+  background:linear-gradient(135deg,#6da4ff,#4779dc);
+  color:#081326;
+  font-weight:700;
+  padding:12px 16px;
+  border:0;
+  border-radius:11px;
+  margin-top:7px;
+}
+
+.item {
+  background:#202d45;
+  border:1px solid #30415f;
+  padding:12px;
+  border-radius:12px;
+  margin-top:9px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  overflow-wrap:anywhere;
+}
+
+nav {
+  position:fixed;
+  bottom:0;
+  left:0;
+  width:100%;
+  background:#11192a;
+  display:flex;
+  justify-content:space-around;
+  padding:10px 4px;
+  border-top:1px solid #2c3b58;
+}
+
+nav button {
+  background:transparent;
+  color:#aab8d0;
+  margin:0;
+  padding:10px 7px;
+  font-size:12px;
+}
+
+nav button.active {
+  color:#8db7ff;
+  background:#263b60;
+  border-radius:10px;
+}
+
+.page { display:none; }
+.page.active { display:block; }
+.small {
+  color:var(--muted);
+  font-size:13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>PubHub.</h1>
+  <p>Your personal digital space</p>
+</header>
+
+<main>
+
+<section id="home" class="page active">
+  <h2>Главная</h2>
+
+  <div class="card">
+    <h3>Добро пожаловать!</h3>
+    <p>Это твой PubHub — всё нужное в одном месте.</p>
+    <p class="small">Версия 1.0</p>
+  </div>
+
+  <div class="card">
+    <h3>Твой центр управления</h3>
+    <p>Создавай заметки, задачи и сохраняй ссылки.</p>
+    <div id="clock" style="font-size:32px;font-weight:700;margin-top:15px;">00:00:00</div>
+<p id="today" class="small"></p>
+  </div>
+</section>
+
+<section id="notes" class="page">
+  <h2>Мои заметки</h2>
+
+  <div class="card">
+    <input id="noteInput" placeholder="Напиши заметку...">
+    <button onclick="addNote()">Добавить</button>
+    
+  </div>
+
+  <div id="notesList"></div>
+</section>
+
+<section id="tasks" class="page">
+  <h2>Мои задачи</h2>
+
+  <div class="card">
+    <input id="taskInput" placeholder="Новая задача...">
+    <button onclick="addTask()">Добавить задачу</button>
+  </div>
+
+  <div id="tasksList"></div>
+</section>
+
+<section id="links" class="page">
+  <h2>Быстрые ссылки</h2>
+
+  <div class="card">
+    <input id="linkName" placeholder="Название сайта">
+    <input id="linkUrl" placeholder="Адрес сайта">
+    <button onclick="addLink()">Сохранить ссылку</button>
+  </div>
+
+  <div id="linksList"></div>
+</section>
+
+</main>
+
+<nav>
+  <button class="active" onclick="showPage('home',this)">Главная</button>
+  <button onclick="showPage('notes',this)">Заметки</button>
+  <button onclick="showPage('tasks',this)">Задачи</button>
+  <button onclick="showPage('links',this)">Ссылки</button>
+</nav>
+
+<script>
+function showPage(id, button) {
+  document.querySelectorAll('.page').forEach(p =>
+    p.classList.remove('active')
+  );
+
+  document.getElementById(id).classList.add('active');
+
+  document.querySelectorAll('nav button').forEach(b =>
+    b.classList.remove('active')
+  );
+
+  button.classList.add('active');
+}
+
+let notes = JSON.parse(localStorage.getItem('pubhub_notes') || '[]');
+let tasks = JSON.parse(localStorage.getItem('pubhub_tasks') || '[]');
+let links = JSON.parse(localStorage.getItem('pubhub_links') || '[]');
+
+function saveData() {
+  localStorage.setItem('pubhub_notes', JSON.stringify(notes));
+  localStorage.setItem('pubhub_tasks', JSON.stringify(tasks));
+  localStorage.setItem('pubhub_links', JSON.stringify(links));
+}
+
+function addNote() {
+  let value = document.getElementById('noteInput').value.trim();
+  if (!value) return;
+
+  notes.push(value);
+  document.getElementById('noteInput').value = '';
+  saveData();
+  render();
+}
+
+function addTask() {
+  let value = document.getElementById('taskInput').value.trim();
+  if (!value) return;
+
+  tasks.push({text: value, done: false});
+  document.getElementById('taskInput').value = '';
+  saveData();
+  render();
+}
+
+function addLink() {
+  let name = document.getElementById('linkName').value.trim();
+  let url = document.getElementById('linkUrl').value.trim();
+
+  if (!name || !url) return;
+
+  if (!/^https?:\/\//i.test(url)) {
+    url = 'https://' + url;
+  }
+
+  try {
+    let parsed = new URL(url);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return;
+  } catch {
+    return;
+  }
+
+  links.push({name, url});
+  document.getElementById('linkName').value = '';
+  document.getElementById('linkUrl').value = '';
+  saveData();
+  render();
+}
+
+function removeItem(type, index) {
+  if (type === 'notes') notes.splice(index, 1);
+  if (type === 'tasks') tasks.splice(index, 1);
+  if (type === 'links') links.splice(index, 1);
+
+  saveData();
+  render();
+}
+
+function toggleTask(index) {
+  tasks[index].done = !tasks[index].done;
+  saveData();
+  render();
+}
+
+function render() {
+  document.getElementById('notesList').innerHTML =
+    notes.map((n, i) =>
+      `<div class="item"><span>${escapeHTML(n)}</span>
+      <button onclick="removeItem('notes',${i})">Удалить</button></div>`
+    ).join('');
+
+  document.getElementById('tasksList').innerHTML =
+    tasks.map((t, i) =>
+      `<div class="item">
+      <span>${t.done ? '✓ ' : ''}${escapeHTML(t.text)}</span>
+      <span>
+      <button onclick="toggleTask(${i})">✓</button>
+      <button onclick="removeItem('tasks',${i})">×</button>
+      </span></div>`
+    ).join('');
+
+  document.getElementById('linksList').innerHTML =
+    links.map((l, i) =>
+      `<div class="item">
+      <a href="${escapeHTML(l.url)}" target="_blank"
+      rel="noopener" style="color:#80aaff">${escapeHTML(l.name)}</a>
+      <button onclick="removeItem('links',${i})">Удалить</button>
+      </div>`
+    ).join('');
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[c]);
+}
+
+render();
+  function updateClock() {console.log("CLOCK STARTED");
+  const now = new Date();
+
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('ru-RU');
+
+  document.getElementById('today').textContent =
+    now.toLocaleDateString('ru-RU', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>
